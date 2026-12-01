@@ -23,9 +23,7 @@ await copyFile(path.join(root, 'web-demo/THIRD-PARTY.md'), path.join(output, 'de
 // The final website lives under /projects/doc2faq/, not the domain root.
 const demoIndex = path.join(output, 'demo/index.html');
 let demo = await readFile(demoIndex, 'utf8');
-demo = demo
-  .replaceAll('href="https://okantiktas.com/projects/doc2faq/"', 'href="../"')
-  .replaceAll('href="https://okantiktas.com/"', 'href="../"');
+demo = demo.replaceAll('href="https://okantiktas.com/projects/doc2faq/"', 'href="../"');
 await writeFile(demoIndex, demo);
 
 console.log('Built website homepage and browser demo at ' + output);
