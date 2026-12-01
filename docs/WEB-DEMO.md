@@ -10,13 +10,15 @@ The public-facing homepage route is `https://okantiktas.com/projects/doc2faq/`. 
 | Extract explicit Q&A | Simplified JavaScript rules | Java extraction service |
 | Suggest questions from sections | Simplified Markdown-heading rules | Java generation service, with broader heuristics |
 | Source viewer, editing, reorder, duplicate review | Shared frontend | Yes |
+| Original PDF page references | Page numbers and links to the currently loaded PDF | Extracted-text lines |
+| Export scope | All FAQs or Approved only | All FAQs or Approved only |
 | Approval status, search, filters | Shared frontend | Yes |
 | Saved projects and optional browser autosave | Yes; schemas 1/2 read, schema 2 saved | Yes |
 | Markdown/JSON/HTML export | Browser downloads | Browser downloads |
 | PDF/DOCX import and export | Yes; browser PDF.js / Word XML extraction and PDF-LIB / docx exports | Yes; PDFBox / Apache POI |
 | OCR, external AI, accounts/billing | No | Not implemented |
 
-PDF and Word files are processed on the visitor's device. PDF import is limited to 5 MB, 50 pages and 50,000 extracted characters; DOCX import is limited to 5 MB, 50,000 extracted characters, 1,000 archive entries and an 8 MB expanded main XML part. Legacy `.doc`, password-protected PDFs and image-only/scanned PDFs are not supported. Word extraction reads main-document paragraphs and tables, mapping standard Heading 1–6 styles to Markdown section headings (levels 2–6) so the generator treats Heading 1 as a section rather than a document title. Headers/footers, images and complex layouts may not be retained. Browser PDF export **embeds bundled DejaVu Sans regular/bold font subsets** for Turkish, extended Latin, IPA and many mathematical symbols. If a font still cannot display a character, the app recommends Word rather than silently dropping it. Word exports preserve Unicode. Both exports include every FAQ regardless of filters and optionally include source references.
+PDF and Word files are processed on the visitor's device. PDF import is limited to 5 MB, 50 pages and 50,000 extracted characters; DOCX import is limited to 5 MB, 50,000 extracted characters, 1,000 archive entries and an 8 MB expanded main XML part. Legacy `.doc`, password-protected PDFs and image-only/scanned PDFs are not supported. Word extraction reads main-document paragraphs and tables, mapping standard Heading 1–6 styles to Markdown section headings (levels 2–6) so the generator treats Heading 1 as a section rather than a document title. Headers/footers, images and complex layouts may not be retained. Browser PDF export **embeds bundled DejaVu Sans regular/bold font subsets** for Turkish, extended Latin, IPA and many mathematical symbols. If a font still cannot display a character, the app recommends Word rather than silently dropping it. Word exports preserve Unicode. Both exports follow **Export scope** and can include extracted-text source references. During review, **View source beside answer** shows links to the original PDF pages in a browser PDF viewer. Saved work keeps page numbers but stores only extracted text, so reopened projects display page numbers without clickable links.
 
 The demo demonstrates the review workflow; it is not a hosted Java backend and does not claim identical generation results. Its development features may be newer than the latest published JAR. No pasted text is sent to an FAQ server. Optional autosave and downloaded project files contain source text; clear saved data on shared devices. Normal website hosting still serves the page and assets. The document adapter lazily loads version-pinned PDF.js, PDF-LIB, fontkit, JSZip and docx code from jsDelivr. DejaVu fonts are **served by the same website**, not downloaded from a third-party font service. An internet connection is needed on first use; load failures leave the workspace available for retry. See [third-party libraries](../web-demo/THIRD-PARTY.md).
 
@@ -43,8 +45,8 @@ The portfolio is hosted through its existing GitHub-main → Hostinger deploymen
 - Examples and pasted TXT/Markdown work in both modes; text source references match exactly.
 - Source highlights remain stable while typing, including on mobile.
 - Approvals persist after save/open and optional autosave/reload; edits/merges reset approval.
-- Search and status filters combine; downloads and previews retain all FAQs.
-- Import real PDF and Word files, then export and open PDF and Word downloads. Check page breaks, references, long tokens, Unicode Word text, and PDF glyph errors.
+- Combine search and status filters, then switch export scope. Verify that previews and downloads use the selected scope and preserve draft order.
+- Import real PDF and Word files. Follow an original PDF page link, then export and open PDF and Word downloads. Check page breaks, references, long tokens, Unicode Word text, and PDF glyph errors.
 - Invalid, oversized, protected, scanned and excessive-page files are rejected without replacing the current workspace. Clear or edit during processing to confirm late results/downloads are discarded.
 - No document content becomes executable HTML; no FAQ requests go to a server.
 - Check desktop, narrow-screen controls, keyboard navigation, and reduced-motion behavior.

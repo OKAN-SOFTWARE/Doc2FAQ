@@ -94,6 +94,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;bac
 .review-status-select{margin:4px 10px 12px 0}
 .source-viewer{margin-top:18px;border:1px solid #426b78;border-radius:10px;padding:14px;position:sticky;top:16px;background:#101f30}
 .source-viewer-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.source-pdf-pages:not(:empty){display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .source-viewer-heading h4{margin:0;font-size:15px}
 .source-viewer-content{max-height:440px;overflow:auto;font:12px/1.7 ui-monospace,monospace;background:#0c1829;border-radius:6px;padding:10px 0}
 .source-line{display:flex;gap:12px;padding:2px 10px;white-space:pre-wrap;overflow-wrap:anywhere}

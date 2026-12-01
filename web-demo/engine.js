@@ -2,26 +2,45 @@
 (function (root) {
   'use strict';
   const splitLines = text => text.split(/\r\n|[\n\r\v\f\u0085\u2028\u2029]/);
+  const questionPrefix = /^(?:#{1,6}\s+|(?:Q|Question):\s*)/i;
+  const headingPrefix = /^#{1,6}\s+/;
+  const phrasing = new Map([
+    ['services', 'What services are included?'],
+    ['support', 'Where can I get support?'],
+    ['team responsibilities', 'What are the team responsibilities?'],
+    ['knowledge sharing', 'How is knowledge shared?'],
+    ['technical skills', 'Which skills and technologies are listed?'],
+    ['paid time off', 'How does paid time off work?'],
+    ['system requirements', 'What are the system requirements?'],
+    ['installation', 'How do I install the product?'],
+    ['eligibility', 'Who is eligible?'],
+    ['exceptions', 'What exceptions apply?']
+  ]);
+  function questionFrom(line) {
+    const prefix = questionPrefix.exec(line);
+    const question = prefix && line.endsWith('?') ? line.slice(prefix[0].length).trim() : '';
+    return question.length > 1 ? question : '';
+  }
   function draft(content, mode) {
     if (typeof content !== 'string' || !content.trim()) throw new Error('Add document text first.');
     if (content.length > 50000) throw new Error('Document text exceeds 50,000 characters.');
     const lines = splitLines(content), items = [], seen = new Set();
-    function add(question, start, end, answerLines) {
+    function add(question, start, end, answerLines, section = question) {
       const answer = answerLines.join(' ').trim();
       question = question.slice(0, 500);
       const key = question.toLowerCase() + '\n' + answer.toLowerCase();
       if (!answer || !question || seen.has(key) || items.length >= 30) return;
       seen.add(key);
-      items.push({question, answer, source: {section: question, startLine: start + 1, endLine: end + 1,
+      items.push({question, answer, source: {section, startLine: start + 1, endLine: end + 1,
         excerpt: lines.slice(start, end + 1).join('\n')}});
     }
     let question = null, start = 0, end = 0, answer = [];
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i].trim();
-      const prefix = /^(?:#{1,6}\s+|(?:Q|Question):\s*)/i.exec(line);
-      if (prefix && line.endsWith('?') && line.slice(prefix[0].length).trim().length > 1) {
+      const nextQuestion = questionFrom(line);
+      if (nextQuestion) {
         add(question || '', start, end, answer);
-        question = line.slice(prefix[0].length).trim(); start = end = i; answer = [];
+        question = nextQuestion; start = end = i; answer = [];
       } else if (line.startsWith('#')) {
         add(question || '', start, end, answer); question = null; answer = [];
       } else if (question && line) {
@@ -31,24 +50,19 @@
     }
     add(question || '', start, end, answer);
     if (mode === 'generate') {
-      const explicit = [...items];
-      const headings = lines.map((line, i) => ({line: line.trim(), i})).filter(x => /^#{1,6}\s+/.test(x.line));
-      for (let j = 0; j < headings.length; j++) {
-        const heading = headings[j], last = (headings[j + 1]?.i ?? lines.length) - 1;
-        const label = heading.line.replace(/^#{1,6}\s+/, '').trim();
-        if (heading.line.startsWith('# ') || /\?$/.test(label) || /^faq\b/i.test(label) ||
-            explicit.some(item => heading.i + 1 >= item.source.startLine && heading.i + 1 <= item.source.endLine)) continue;
-        let finish = last;
+      const sections = lines.map((line, i) => ({line: line.trim(), i}))
+        .filter(({line}) => headingPrefix.test(line) || questionFrom(line));
+      for (const [j, heading] of sections.entries()) {
+        if (!headingPrefix.test(heading.line)) continue;
+        const label = heading.line.replace(headingPrefix, '').trim();
+        if (heading.line.startsWith('# ') || questionFrom(heading.line) || /^faq\b/i.test(label)) continue;
+        let finish = (sections[j + 1]?.i ?? lines.length) - 1;
         while (finish > heading.i && !lines[finish].trim()) finish--;
         const body = lines.slice(heading.i + 1, finish + 1).map(line => line.trim()).filter(Boolean);
-        const phrasing = {services: 'What services are included?', support: 'Where can I get support?',
-          'team responsibilities': 'What are the team responsibilities?', 'knowledge sharing': 'How is knowledge shared?',
-          'technical skills': 'Which skills and technologies are listed?'};
-        const suggestion = Object.hasOwn(phrasing, label.toLowerCase())
-          ? phrasing[label.toLowerCase()] : 'What should I know about ' + label + '?';
-        add(suggestion, heading.i, finish, body);
+        const suggestion = phrasing.get(label.toLowerCase()) ?? 'What should I know about ' + label + '?';
+        add(suggestion, heading.i, finish, body, label);
       }
-      if (!headings.length && !items.length) {
+      if (!sections.some(({line}) => headingPrefix.test(line)) && !items.length) {
         let first = lines.findIndex(line => line.trim()), last = lines.length - 1;
         while (last > first && !lines[last].trim()) last--;
         add('What does this document explain?', first, last, lines.slice(first, last + 1).map(line => line.trim()).filter(Boolean));

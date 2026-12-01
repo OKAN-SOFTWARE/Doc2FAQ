@@ -107,3 +107,22 @@ test('contiguous PDF fragments keep words intact while positioned word gaps get 
   const pdfjs={getDocument(){return {promise:Promise.resolve({numPages:1,getPage:async()=>({getTextContent:async()=>({items:fragments}),cleanup(){}})}),destroy:async()=>{}};}};
   assert.equal(await tools.extractPdf(new TextEncoder().encode('%PDF-1.7'),pdfjs),'Doc2FAQ works well');
 });
+
+test('PDF page ranges preserve original numbering around blank pages', async () => {
+  const pages = [['Title', 'First answer'], [], ['Second answer']];
+  const pdfjs = {getDocument: () => ({
+    promise: Promise.resolve({
+      numPages: pages.length,
+      getPage: async page => ({
+        getTextContent: async () => ({items: pages[page - 1].map(str => ({str, hasEOL: true}))}),
+        cleanup() {}
+      })
+    }),
+    destroy: async () => {}
+  })};
+  const result = await tools.extractPdfWithPages(new TextEncoder().encode('%PDF-1.7'), pdfjs);
+  assert.deepEqual(result, {
+    text: 'Title\nFirst answer\n\nSecond answer',
+    pdfPages: [{page: 1, startLine: 1, endLine: 2}, {page: 3, startLine: 4, endLine: 4}]
+  });
+});

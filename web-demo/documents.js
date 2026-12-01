@@ -44,7 +44,7 @@
     if (!text.trim()) throw new Error('No readable text found. Scanned/image-only files need OCR, which is not included.');
     return text;
   }
-  async function extractPdf(bytes, pdfjs) {
+  async function extractPdfWithPages(bytes, pdfjs) {
     if (new TextDecoder().decode(bytes.subarray(0, 5)) !== '%PDF-') throw new Error('This file is not a valid PDF.');
     const task = pdfjs.getDocument({data: bytes, isEvalSupported: false, stopAtErrors: true});
     let doc;
@@ -52,6 +52,8 @@
       doc = await task.promise;
       if (doc.numPages > 50) throw new Error('PDF files must not exceed 50 pages.');
       let text = '';
+      let nextLine = 1;
+      const pdfPages = [];
       for (let i = 1; i <= doc.numPages; i++) {
         const page = await doc.getPage(i), content = await page.getTextContent();
         let line = '', pageText = '', lastY = null, previous = null;
@@ -75,10 +77,16 @@
           if (item.hasEOL) { pageText += line.trim() + '\n'; line = ''; lastY = null; previous = null; }
           if (text.length + pageText.length + line.length > MAX_TEXT) throw new Error('Extracted text exceeds 50,000 characters.');
         }
-        text += pageText + line.trim() + (i < doc.numPages ? '\n\n' : '');
+        pageText = (pageText + line).trim();
+        if (pageText) {
+          const lineCount = pageText.split(/\r\n|[\n\r\v\f\u0085\u2028\u2029]/).length;
+          pdfPages.push({page: i, startLine: nextLine, endLine: nextLine + lineCount - 1});
+          text += (text ? '\n\n' : '') + pageText;
+          nextLine += lineCount + 1;
+        }
         page.cleanup();
       }
-      return checkedText(text.trim());
+      return {text: checkedText(text), pdfPages};
     } catch (error) {
       if (error.name === 'PasswordException') throw new Error('Password-protected PDFs are not supported. Use an unlocked copy.');
       throw error;
@@ -260,19 +268,22 @@
         footers: {default: new Footer({children: [new Paragraph({alignment: AlignmentType.CENTER, children: [new TextRun({children: [PageNumber.CURRENT]})]})]})}, children}]});
     return Packer.toBlob(doc);
   }
+  async function extractPdf(bytes, pdfjs) {
+    return (await extractPdfWithPages(bytes, pdfjs)).text;
+  }
   async function request(url, options) {
     try {
       if (url === '/api/documents/extract') {
         const file = options.body.get('file'); validateInput(file);
         const bytes = new Uint8Array(await file.arrayBuffer());
-        let text;
+        let data;
         if (/\.pdf$/i.test(file.name)) {
           let pdfjs;
           try { pdfjs = await import(libraries.pdf); } catch { throw new Error('PDF tools could not load. Check your connection and try again.'); }
           pdfjs.GlobalWorkerOptions.workerSrc = libraries.worker;
-          text = await extractPdf(bytes, pdfjs);
-        } else text = await extractDocx(bytes, await loadScript(libraries.zip, 'JSZip'));
-        return {ok: true, json: async () => ({text})};
+          data = await extractPdfWithPages(bytes, pdfjs);
+        } else data = {text: await extractDocx(bytes, await loadScript(libraries.zip, 'JSZip'))};
+        return {ok: true, json: async () => data};
       }
       if (url === '/api/faqs/export/pdf' || url === '/api/faqs/export/docx') {
         const data = JSON.parse(options.body); validateExport(data);
@@ -288,7 +299,7 @@
       throw new Error('Unsupported document operation.');
     } catch (error) { return {ok: false, json: async () => ({message: error.message || 'Could not process this document.'})}; }
   }
-  const api = {request, validateInput, checkedText, validateZip, boundedEntry, headingPrefix, wordXmlText, extractDocx, extractPdf, validateExport, references, wrap, checkPdfGlyphs, exportPdf, exportDocx, libraries};
+  const api = {request, validateInput, checkedText, validateZip, boundedEntry, headingPrefix, wordXmlText, extractDocx, extractPdf, extractPdfWithPages, validateExport, references, wrap, checkPdfGlyphs, exportPdf, exportDocx, libraries};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Doc2FaqDocuments = api;
 })(globalThis);

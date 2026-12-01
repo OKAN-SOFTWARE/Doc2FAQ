@@ -44,11 +44,14 @@ const draftButton = $("generate-btn");
 const copyButton = $("copy-btn");
 const downloadButton = $("download-btn");
 const formatSelect = $("export-format");
+const exportScope = $("export-scope");
 const addButton = $("add-item-btn");
 const modeSelect = $("draft-mode");
 let items = [];
 let draftRevision = 0;
 let sourceName = "Pasted text";
+let pdfPages = [];
+let originalPdfUrl = null;
 let undoHistory = [];
 let saveTimer;
 let importRevision = 0;
@@ -64,7 +67,7 @@ function projectTitle() { return $("project-title").value.trim() || "FAQ draft";
 
 function currentProject() {
   return {type: "doc2faq-project", schemaVersion: 2, title: projectTitle(), mode: selectedMode(),
-    downloadName: $("download-name").value, source: {text: source.value, name: sourceName}, items};
+    downloadName: $("download-name").value, source: {text: source.value, name: sourceName, pdfPages}, items};
 }
 
 function autosave() {
@@ -96,6 +99,8 @@ function applyProject(project) {
   $("file-input").disabled = false;
   source.value = project.source.text;
   sourceName = project.source.name;
+  setOriginalPdf(project.source.pdfPages || []);
+  exportScope.value = "all";
   $("project-title").value = project.title;
   $("download-name").value = projectTools.downloadFilename(project.downloadName, "pdf").replace(/\.pdf$/, "");
   modeSelect.value = project.mode;
@@ -143,15 +148,24 @@ function updateModeText() {
   draftButton.textContent = generating ? "Generate FAQ draft ↗" : "Extract FAQ draft ↗";
 }
 
-function validDraft() {
-  return items.length > 0 && items.every((item) =>
+function exportItems() {
+  return exportScope.value === "approved" ? items.filter((item) => item.reviewStatus === "approved") : items;
+}
+
+function validDraft(entries = exportItems()) {
+  return entries.length > 0 && entries.every((item) =>
     typeof item.question === "string" && item.question.trim() &&
     typeof item.answer === "string" && item.answer.trim());
 }
 
 function updateControls() {
   const hasItems = items.length > 0;
-  const ready = validDraft();
+  const entries = exportItems();
+  const ready = validDraft(entries);
+  exportScope.disabled = !hasItems;
+  $("export-count").textContent = entries.length + (entries.length === 1 ? " FAQ selected" : " FAQs selected") +
+    (hasItems && !entries.length ? " · Approve a FAQ to export it." :
+      entries.length && !ready ? " · Complete the selected questions and answers." : "");
   search.disabled = !hasItems;
   $("review-filter").disabled = !hasItems;
   $("clear-filters-btn").disabled = !search.value && !["needs-review", "approved"].includes($("review-filter").value);
@@ -213,38 +227,73 @@ function updateReviewSummary() {
   renderSourceViewer();
 }
 
+function setOriginalPdf(pages = [], file) {
+  if (originalPdfUrl) URL.revokeObjectURL(originalPdfUrl);
+  originalPdfUrl = file && pages.length ? URL.createObjectURL(file.slice(0, file.size, "application/pdf")) : null;
+  pdfPages = pages;
+}
+
+function pagesForReference(reference) {
+  return pdfPages.filter(({startLine, endLine}) => startLine <= reference.endLine && endLine >= reference.startLine);
+}
+
+function pdfPageLabel(pages) {
+  return pages.length === 1 ? "PDF page " + pages[0].page : "PDF pages " + pages.map(({page}) => page).join(", ");
+}
+
 function renderSourceViewer(revealSelection = false) {
   const item = items.find((entry) => entry.id === activeSourceId && matchesReview(entry));
   const viewer = $("source-viewer");
+  const pageLinks = $("source-pdf-pages");
   const content = $("source-viewer-content");
   viewer.hidden = !item;
   if (!item) {
     content.replaceChildren();
+    pageLinks.replaceChildren();
     sourceViewKey = null;
     return;
   }
   $("source-viewer-title").textContent = "Source for FAQ " + (items.indexOf(item) + 1);
-  const key = JSON.stringify([item.id, source.value, item.sources]);
+  const key = JSON.stringify([item.id, source.value, item.sources, pdfPages, originalPdfUrl]);
   if (key === sourceViewKey) {
     if (revealSelection) content.querySelector(".source-line-selected")?.scrollIntoView?.({block: "nearest"});
     return;
   }
   sourceViewKey = key;
   content.replaceChildren();
+  pageLinks.replaceChildren();
   $("source-viewer-note").textContent = item.sources.length
-    ? "Highlighted passages are the original source. Compare them with your edited answer. References use extracted-text lines, not PDF pages."
+    ? "Compare the highlighted passages with your edited answer."
     : "This FAQ was added manually and has no automatic source reference.";
   const sourceLines = source.value.split(/\r\n|[\n\r\v\f\u0085\u2028\u2029]/);
   const selected = new Set();
+  const referencedPages = new Set();
   for (const ref of item.sources) {
     if (Number.isInteger(ref.startLine) && Number.isInteger(ref.endLine) && ref.startLine >= 1 &&
         ref.endLine >= ref.startLine && ref.endLine <= sourceLines.length &&
         sourceLines.slice(ref.startLine - 1, ref.endLine).join("\n") === ref.excerpt) {
+      for (const page of pagesForReference(ref)) referencedPages.add(page);
       for (let line = ref.startLine; line <= ref.endLine; line++) selected.add(line);
     }
   }
   if (item.sources.length && !selected.size) {
     $("source-viewer-note").textContent = "The saved references do not match this document. Check the source manually.";
+  }
+  const pages = pdfPages.filter((page) => referencedPages.has(page));
+  if (pages.length) {
+    if (!originalPdfUrl) {
+      $("source-viewer-note").textContent += " " + pdfPageLabel(pages) + " in the original file.";
+    } else {
+      for (const {page} of pages) {
+        const link = document.createElement("a");
+        link.className = "button button-quiet";
+        link.textContent = "Open PDF page " + page + " ↗";
+        link.href = originalPdfUrl + "#page=" + page;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        pageLinks.append(link);
+      }
+    }
   }
   for (const [index, text] of sourceLines.entries()) {
     const row = document.createElement("div");
@@ -380,6 +429,8 @@ function render() {
       details.className = "source-details";
       const summary = document.createElement("summary");
       summary.textContent = "Show source · " + reference.section + " · text lines " + reference.startLine + "–" + reference.endLine;
+      const pages = pagesForReference(reference);
+      if (pages.length) summary.textContent += " · " + pdfPageLabel(pages);
       const excerpt = document.createElement("pre");
       excerpt.textContent = reference.excerpt;
       details.append(summary, excerpt);
@@ -432,7 +483,7 @@ function render() {
 }
 
 function markdown() {
-  return "# " + projectTitle() + "\n\n" + items.map((item) =>
+  return "# " + projectTitle() + "\n\n" + exportItems().map((item) =>
     "## " + item.question.trim() + "\n\n" + item.answer.trim() +
     ($("include-sources").checked ? "\n\n" + referenceText(item) : "")).join("\n\n") + "\n";
 }
@@ -448,7 +499,7 @@ function referenceText(item) {
 function json() {
   return JSON.stringify({
     title: projectTitle(),
-    items: items.map((item) => ({
+    items: exportItems().map((item) => ({
       question: item.question.trim(),
       answer: item.answer.trim(),
       ...($("include-sources").checked ? {sources: item.sources || [], edited: projectTools.edited(item)} : {})
@@ -463,7 +514,7 @@ function escapeHtml(text) {
 }
 
 function html() {
-  const entries = items.map((item) =>
+  const entries = exportItems().map((item) =>
     '    <section class="faq-item">\n' +
     "      <h2>" + escapeHtml(item.question.trim()) + "</h2>\n" +
     "      <p>" + escapeHtml(item.answer.trim()).replace(/\n/g, "<br>") + "</p>\n" +
@@ -497,6 +548,7 @@ function clearDraft() {
 
 source.addEventListener("input", () => {
   importRevision++;
+  setOriginalPdf();
   $("file-input").disabled = false;
   updateCount();
   clearDraft(); autosave();
@@ -514,11 +566,13 @@ modeSelect.addEventListener("change", () => {
   setStatus("Mode changed. Create a new draft from your document.");
 });
 formatSelect.addEventListener("change", updateControls);
+exportScope.addEventListener("change", updateControls);
 
 $("sample-btn").addEventListener("click", () => {
   source.value = selectedMode() === "generate" ? generateExample : extractExample;
   importRevision++;
   sourceName = "Example document";
+  setOriginalPdf();
   $("project-title").value = selectedMode() === "generate" ? "Team Knowledge FAQ" : "Doc2FAQ";
   $("download-name").value = "example-Doc2FAQ";
   $("file-input").disabled = false;
@@ -569,6 +623,7 @@ $("file-input").addEventListener("change", async (event) => {
   setStatus(isText ? "Reading text file…" : "Extracting document text on this server…");
   try {
     let text;
+    let pages = [];
     if (isText) {
       text = await file.text();
     } else {
@@ -581,6 +636,7 @@ $("file-input").addEventListener("change", async (event) => {
       if (revision !== importRevision) return;
       if (!response.ok) throw new Error(data.message || "Could not read this document.");
       text = data.text;
+      if (/\.pdf$/i.test(file.name) && Array.isArray(data.pdfPages)) pages = data.pdfPages;
     }
     if (revision !== importRevision) return;
     if (typeof text !== "string" || !text.trim()) {
@@ -589,6 +645,7 @@ $("file-input").addEventListener("change", async (event) => {
     if (text.length > MAX_CHARS) {
       throw new Error("Extracted text exceeds 50,000 characters.");
     }
+    setOriginalPdf(pages, file);
     source.value = text;
     sourceName = file.name.slice(0, 255);
     $("project-title").value = projectTools.sourceTitle(sourceName);
@@ -661,10 +718,7 @@ draftButton.addEventListener("click", async () => {
 });
 
 copyButton.addEventListener("click", async () => {
-  if (!validDraft()) {
-    setStatus("Complete all questions and answers before exporting.", "error");
-    return;
-  }
+  if (!validDraft() || ["pdf", "docx"].includes(formatSelect.value)) return;
   try {
     await navigator.clipboard.writeText(exportData().text);
     setStatus("FAQ draft copied as " + formatSelect.value.toUpperCase() + ".", "success");
@@ -682,10 +736,8 @@ function downloadBlob(blob, filename) {
 }
 
 downloadButton.addEventListener("click", async () => {
-  if (!validDraft()) {
-    setStatus("Complete all questions and answers before exporting.", "error");
-    return;
-  }
+  const entries = exportItems();
+  if (!validDraft(entries)) return;
   const format = formatSelect.value;
   const filename = projectTools.downloadFilename($("download-name").value, format);
   const revision = draftRevision;
@@ -697,7 +749,7 @@ downloadButton.addEventListener("click", async () => {
       const response = await fetch("/api/faqs/export/" + format, {
         method: "POST", headers: {"Content-Type": "application/json"},
         body: JSON.stringify({title: projectTitle(), filename, includeSources: $("include-sources").checked,
-          items: items.map((item) => ({question: item.question.trim(), answer: item.answer.trim(),
+          items: entries.map((item) => ({question: item.question.trim(), answer: item.answer.trim(),
             sources: item.sources.map(({section, startLine, endLine}) => ({section, startLine, endLine})),
             edited: projectTools.edited(item)}))})
       });
@@ -734,6 +786,8 @@ $("clear-document-btn").addEventListener("click", () => {
   exporting = false;
   source.value = "";
   sourceName = "Pasted text";
+  setOriginalPdf();
+  exportScope.value = "all";
   $("file-input").value = "";
   $("file-input").disabled = false;
   $("project-input").value = "";
@@ -803,13 +857,15 @@ $("undo-btn").addEventListener("click", () => {
   setStatus("Previous removal or merge undone.", "success");
 });
 $("preview-btn").addEventListener("click", () => {
-  if (!validDraft()) return;
+  const entries = exportItems();
+  if (!validDraft(entries)) return;
+  $("preview-title").textContent = "Export preview · " + entries.length + (entries.length === 1 ? " FAQ" : " FAQs");
   const content = $("preview-content");
   content.replaceChildren();
   const title = document.createElement("h1"); title.textContent = projectTitle(); content.append(title);
-  for (const item of items) {
-    const heading = document.createElement("h2"); heading.textContent = item.question;
-    const answer = document.createElement("p"); answer.textContent = item.answer;
+  for (const item of entries) {
+    const heading = document.createElement("h2"); heading.textContent = item.question.trim();
+    const answer = document.createElement("p"); answer.textContent = item.answer.trim();
     content.append(heading, answer);
     if ($("include-sources").checked) {
       const reference = document.createElement("p"); reference.className = "preview-source";

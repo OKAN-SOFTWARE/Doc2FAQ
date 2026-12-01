@@ -53,3 +53,24 @@ test('unrecognized headings use string fallback even when named like Object prop
   assert.equal(result.items[2].question, 'What should I know about toString?');
   assert.equal(result.items[3].question, 'What services are included?');
 });
+
+test('handbook, product guide and policy suggestions keep exact sections and distinct answers', () => {
+  const examples = [
+    ['# Handbook\n## Paid Time Off\nSubmit PTO in the portal.\nQ: Who approves requests?\nA: Your manager.',
+      [{question: 'Who approves requests?', answer: 'Your manager.', section: 'Who approves requests?'},
+       {question: 'How does paid time off work?', answer: 'Submit PTO in the portal.', section: 'Paid Time Off'}]],
+    ['# Product guide\n## System Requirements\nUse Java 21.\n## Installation\nOpen the installer.',
+      [{question: 'What are the system requirements?', answer: 'Use Java 21.', section: 'System Requirements'},
+       {question: 'How do I install the product?', answer: 'Open the installer.', section: 'Installation'}]],
+    ['# Policy\n## Eligibility\nEmployees are eligible.\n## Eligibility\nContractors need approval.',
+      [{question: 'Who is eligible?', answer: 'Employees are eligible.', section: 'Eligibility'},
+       {question: 'Who is eligible?', answer: 'Contractors need approval.', section: 'Eligibility'}]]
+  ];
+  for (const [text, expected] of examples) {
+    const items = draft(text, 'generate').items;
+    assert.deepEqual(items.map(({question, answer, source}) => ({question, answer, section: source.section})), expected);
+    for (const {source} of items) {
+      assert.equal(source.excerpt, text.split('\n').slice(source.startLine - 1, source.endLine).join('\n'));
+    }
+  }
+});
