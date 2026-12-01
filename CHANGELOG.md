@@ -2,7 +2,7 @@
 
 All notable Doc2FAQ changes are recorded here. Version numbers follow semantic versioning; entries describe shipped source functionality and do not imply an external AI service.
 
-## [Unreleased]
+## [0.6.0] — 2026-12-01
 
 ### Added
 - Export preview, copy, and downloads can include only approved FAQs, with a count of the selected entries.

@@ -30,7 +30,7 @@ jobs:
         run: mvn -B -ntp clean verify
 
       - name: Smoke test packaged Java app
-        run: bash scripts/smoke-packaged-jar.sh target/doc2faq-0.5.0.jar
+        run: bash scripts/smoke-packaged-jar.sh target/doc2faq-0.6.0.jar
 
       - name: Test browser export safety
         if: matrix.java == '21'
