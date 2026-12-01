@@ -9,7 +9,10 @@ await mkdir(output, {recursive: true});
 const pom = await readFile(path.join(root, 'pom.xml'), 'utf8');
 const version = pom.match(/<artifactId>doc2faq<\/artifactId>\s*<version>([^<]+)<\/version>/)[1];
 let html = await readFile(path.join(source, 'index.html'), 'utf8');
-html = html.replaceAll('@project.version@', version)
+html = html
+  .replace(/^ +<span class="preview-pill">.*<\/span>\r?\n/m, '')
+  .replace(/^ +<p class="eyebrow">✳ WELCOME TO DOC2FAQ .*<\/p>\r?\n/m, '')
+  .replaceAll('@project.version@', version)
   .replace('content="Doc2FAQ extracts existing Q&A or builds source-grounded FAQ suggestions from TXT, Markdown, PDF, and DOCX. Review, edit, and export."', 'content="Try Doc2FAQ in your browser: draft FAQs from text, inspect sources, edit, approve, and export."')
   .replaceAll('href="/styles.css"', 'href="./styles.css"')
   .replaceAll('href="/retro.css"', 'href="./retro.css"')
@@ -19,8 +22,6 @@ html = html.replaceAll('@project.version@', version)
   .replace('<script src="./app.js"', '<script src="./documents.js" defer></script>\n  <script src="./engine.js" defer></script>\n  <script src="./app.js"')
   .replace('<title>Doc2FAQ — The FAQ Workbench</title>', '<title>Doc2FAQ — The Interactive Playground</title>')
   .replace('href="/" aria-label="Doc2FAQ home"', 'href="https://okantiktas.com/projects/doc2faq/" aria-label="Back to Doc2FAQ homepage"')
-  .replace('LOCAL JAVA WORKSPACE', 'THE INTERACTIVE PLAYGROUND')
-  .replace('WELCOME TO DOC2FAQ /', 'WELCOME TO THE DOC2FAQ PLAYGROUND /')
   .replace('PDF/DOCX files are processed by this server in memory; no documents are permanently saved.', 'Demo text is processed in this browser. Load an example to get started.')
   .replace('Paste text or open <code>.txt</code>, <code>.md</code>, <code>.pdf</code>, or <code>.docx</code> (up to 5 MB for PDF/Word). Choose how to build your draft.', 'Paste text or open <code>.txt</code>, <code>.md</code>, <code>.pdf</code>, or <code>.docx</code>. PDF/Word files: up to 5 MB; PDFs: up to 50 pages. Documents are processed in your browser. Legacy .doc files and OCR are not supported.');
 const noteStart = html.indexOf('        <p><strong>Good to know.</strong>');

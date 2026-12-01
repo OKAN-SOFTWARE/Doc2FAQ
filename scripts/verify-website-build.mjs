@@ -19,7 +19,8 @@ assert.match(home, /Java 21–26/, 'Homepage reflects the required compatibility
 assert.match(home, /v0\.6\.0 Java app and Windows ZIP are ready to download/, 'Current release downloads are identified accurately');
 assert.match(home, /releases\/tag\/v0\.6\.0/, 'Homepage links directly to the published release');
 assert.match(demo, /href="\.\.\/"/, 'Demo navigates back to its own homepage');
-assert.match(demo, /THE INTERACTIVE PLAYGROUND/, 'Demo is branded consistently');
+assert.doesNotMatch(demo, /class="preview-pill"/, 'Demo header omits the workspace badge');
+assert.doesNotMatch(demo, /WELCOME TO DOC2FAQ|WELCOME TO THE DOC2FAQ PLAYGROUND/, 'Demo hero omits the welcome line');
 assert.match(demo, /id="file-input"/, 'File import remains available');
 assert.match(demo, /id="export-format"/, 'FAQ export remains available');
 assert.match(demo, /id="export-scope"/, 'Approved-only export scope is available');
