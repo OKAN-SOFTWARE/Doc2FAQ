@@ -6,12 +6,12 @@ Doc2FAQ is a Java 21 / Spring Boot document-to-FAQ workbench. Paste text or uplo
 
 Created by **Okan Tiktas** · [OKAN-SOFTWARE](https://github.com/OKAN-SOFTWARE).
 
-> **Latest release: v0.5.0 — Source & Review.** Download the ready-to-run JAR, Windows ZIP, and checksum file from [GitHub Releases](https://github.com/OKAN-SOFTWARE/Doc2FAQ/releases/tag/v0.5.0).
+> Download the ready-to-run JAR, Windows ZIP, and checksum file from the [latest GitHub release](https://github.com/OKAN-SOFTWARE/Doc2FAQ/releases/latest).
 
-## In development for v0.6.0
+## New in v0.6.0 — Approved Exports
 
 - **Approved-only exports:** choose **All FAQs** or **Approved only** for preview, copy, and downloads. The selection count updates as you review.
-- **Original PDF pages:** the development browser demo shows page numbers beside the extracted passage. Open the referenced page in a new tab while the original PDF is loaded.
+- **Original PDF pages:** the browser demo shows page numbers beside the extracted passage. Open the referenced page in a new tab while the original PDF is loaded.
 - **Draft quality:** browser suggestions use more specific phrasing for common sections and keep adjacent explicit Q&A separate. Similar-question flags compare normalized wording in order so differences in roles and qualifying terms stay visible.
 
 ## New in v0.5.0 — Source & Review
@@ -23,7 +23,7 @@ I redesigned Doc2FAQ with an illustrated homepage and a responsive FAQ workbench
 - **Search and review filters:** combine a case-insensitive question/answer search with **All statuses**, **Needs review**, or **Approved**. The summary shows visible, approved, and pending counts. **Clear filters** restores the full list. Filters never change what is saved, previewed, or exported: all FAQs remain included, and incomplete entries still block export.
 - **Saved work compatibility:** approval status is preserved in project downloads and optional autosave. New saves use project schema 2; v0.4 schema-1 files still open with FAQs marked Needs review. Schema-2 files require v0.5 or later to reopen.
 
-The source builds version `0.5.0` from `pom.xml` as `target/doc2faq-0.5.0.jar`. The published ZIP contains the same JAR, a Windows launcher, and a quick-start guide; release downloads also include SHA-256 checksums.
+The source builds version `0.6.0` from `pom.xml` as `target/doc2faq-0.6.0.jar`. The published ZIP contains the same JAR, a Windows launcher, and a quick-start guide; release downloads also include SHA-256 checksums.
 
 ## New in v0.4.0
 
@@ -68,7 +68,7 @@ For detailed changes, see [CHANGELOG.md](CHANGELOG.md). For the release checklis
 
 ## Requirements
 
-- To run a release download: **Java 21 or newer**. The JAR targets Java 21 bytecode; v0.5.0's **required automated compatibility matrix is Java 21–26**. Java 27 **passed an exploratory CI build and packaged-JAR smoke test** on November 8, 2026, but is not a committed v0.5.0 support target; formal support can follow in a later release. Newer Java versions are not automatically guaranteed compatible. The JAR works on Windows, macOS, and Linux; the Windows ZIP includes `Start-Doc2FAQ.cmd` and a quick-start guide. Extract the ZIP into a new folder, stop any older Doc2FAQ process, run the launcher, and open **http://localhost:8080**. Maven and Node.js are only needed to build and test from source.
+- To run a release download: **Java 21 or newer**. The JAR targets Java 21 bytecode; v0.6.0's **required automated compatibility matrix is Java 21–26**. Java 27 **passed an exploratory CI build and packaged-JAR smoke test** on November 8, 2026, but is not a committed v0.6.0 support target; formal support can follow in a later release. Newer Java versions are not automatically guaranteed compatible. The JAR works on Windows, macOS, and Linux; the Windows ZIP includes `Start-Doc2FAQ.cmd` and a quick-start guide. Extract the ZIP into a new folder, stop any older Doc2FAQ process, run the launcher, and open **http://localhost:8080**. Maven and Node.js are only needed to build and test from source.
 
 To build from source:
 
@@ -190,7 +190,7 @@ After updating your checkout to the latest `main`, run these commands from the d
 ```cmd
 mvn -B -ntp clean verify
 node --test src/test/js/*.test.cjs
-java -jar target/doc2faq-0.5.0.jar
+java -jar target/doc2faq-0.6.0.jar
 ```
 
 The JavaScript checks require Node.js. Keep the terminal open while the app runs, and use **Ctrl+C** to stop it. Open **http://localhost:8080** and refresh the browser to load the updated frontend.
@@ -198,7 +198,7 @@ The JavaScript checks require Node.js. Keep the terminal open while the app runs
 If port 8080 is occupied, stop the previous Doc2FAQ process or use an alternate port:
 
 ```cmd
-java -jar target/doc2faq-0.5.0.jar --server.port=8081
+java -jar target/doc2faq-0.6.0.jar --server.port=8081
 ```
 
 Then open **http://localhost:8081**. Merging source changes does not update an existing JAR or a running Java process; rebuild and restart to use the fixes. Published JARs must be built from the corresponding release commit.
@@ -353,4 +353,4 @@ MIT · Copyright © 2026 **Okan Tiktas**.
 
 ## Later releases
 
-Optional AI generation with explicit opt-in and token/cost limits, OCR, and account/subscription workflows are outside the current v0.5.0 scope. See [docs/RELEASING.md](docs/RELEASING.md) for the validation and release process.
+Optional AI generation with explicit opt-in and token/cost limits, OCR, and account/subscription workflows are outside the current v0.6.0 scope. See [docs/RELEASING.md](docs/RELEASING.md) for the validation and release process.

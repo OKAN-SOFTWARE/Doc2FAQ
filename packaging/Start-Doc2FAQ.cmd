@@ -1,10 +1,10 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title Doc2FAQ v0.5.0
+title Doc2FAQ v0.6.0
 
 echo ====================================================
-echo   Doc2FAQ v0.5.0 - Local Java application
+echo   Doc2FAQ v0.6.0 - Local Java application
 echo ====================================================
 echo.
 echo This window runs your local Doc2FAQ server.
@@ -12,7 +12,7 @@ echo Once it starts, open: http://localhost:8080
 echo Keep this window open while using the application.
 echo.
 
-if not exist "doc2faq-0.5.0.jar" (
+if not exist "doc2faq-0.6.0.jar" (
   echo ERROR: The JAR is missing. Extract the entire ZIP first.
   goto :failed
 )
@@ -26,7 +26,7 @@ if errorlevel 1 (
 
 java -version
 echo.
-java -jar "doc2faq-0.5.0.jar"
+java -jar "doc2faq-0.6.0.jar"
 if errorlevel 1 goto :failed
 echo.
 echo Doc2FAQ has stopped.

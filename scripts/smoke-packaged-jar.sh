@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-jar_path="${1:-target/doc2faq-0.5.0.jar}"
+jar_path="${1:-target/doc2faq-0.6.0.jar}"
 port="${DOC2FAQ_SMOKE_PORT:-18080}"
 base_url="http://127.0.0.1:${port}"
 
