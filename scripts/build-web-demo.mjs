@@ -27,12 +27,12 @@ html = html
 const noteStart = html.indexOf('        <p><strong>Good to know.</strong>');
 const noteEnd = html.indexOf('</p>', noteStart) + 4;
 html = html.slice(0, noteStart) + '        <p><strong>Browser demo.</strong> Text processing and text exports happen on your device. Nothing you paste is sent to an FAQ server. No AI is used. This simplified demo may produce different drafts from the full Java app. Source references use extracted-text lines. Imported PDFs also show original page numbers during review. Optional autosave stores source and drafts in this browser; use Clear saved data on shared devices. Saved projects contain the source. PDF and Word (.docx) import/export run in your browser. Scanned PDFs need OCR, which is not included. PDF export embeds bundled DejaVu Sans fonts for extended Unicode coverage; unsupported scripts may still require Word. Document libraries load from a CDN when needed; your document content is not uploaded.</p>' + html.slice(noteEnd);
-html = html.replace('      <section class="workspace"', `      <nav class="demo-navigation" aria-label="Doc2FAQ project">
-        <a class="demo-nav-link" href="https://okantiktas.com/projects/doc2faq/"><span class="demo-nav-icon" aria-hidden="true">←</span><span>Doc2FAQ homepage</span></a>
-        <a class="demo-nav-link" href="https://github.com/OKAN-SOFTWARE/Doc2FAQ" target="_blank" rel="noopener noreferrer"><span class="demo-nav-icon" aria-hidden="true">↗</span><span>Explore source</span></a>
-        <a class="demo-nav-link demo-nav-download" href="https://github.com/OKAN-SOFTWARE/Doc2FAQ/releases/tag/v${version}" target="_blank" rel="noopener noreferrer"><span class="demo-nav-icon" aria-hidden="true">↓</span><span>Download Java app</span></a>
-      </nav>
-      <p class="demo-disclosure">Try the review workflow here. The latest downloadable release may have fewer features than this development demo. <a href="https://github.com/OKAN-SOFTWARE/Doc2FAQ/blob/main/docs/WEB-DEMO.md">Compare demo and app ↗</a></p>
+html = html.replace(/<nav class="retro-nav"[^>]*>.*?<\/nav>/, `<nav class="demo-navigation" aria-label="Doc2FAQ project">
+        <a class="demo-nav-link" href="https://okantiktas.com/projects/doc2faq/"><span>Doc2FAQ Homepage</span></a>
+        <a class="demo-nav-link" href="https://github.com/OKAN-SOFTWARE/Doc2FAQ" target="_blank" rel="noopener noreferrer"><span>GITHUB</span><span class="demo-nav-icon" aria-hidden="true">↗</span></a>
+        <a class="demo-nav-link demo-nav-download" href="https://github.com/OKAN-SOFTWARE/Doc2FAQ/releases/tag/v${version}" target="_blank" rel="noopener noreferrer"><span>Download Java app</span><span class="demo-nav-icon" aria-hidden="true">↓</span></a>
+      </nav>`);
+html = html.replace('      <section class="workspace"', `      <p class="demo-disclosure">Try the review workflow here. The latest downloadable release may have fewer features than this development demo. <a href="https://github.com/OKAN-SOFTWARE/Doc2FAQ/blob/main/docs/WEB-DEMO.md">Compare demo and app ↗</a></p>
       <section class="workspace"`);
 html = html.replace(/<footer class="site-footer">.*?<\/footer>/, `<footer class="site-footer demo-footer">
       <a class="demo-credit" href="https://okantiktas.com/">Built by OKAN tiktas <span aria-hidden="true">↗</span></a>

@@ -20,7 +20,13 @@ assert.match(home, /v0\.6\.0 Java app and Windows ZIP are ready to download/, 'C
 assert.match(home, /releases\/tag\/v0\.6\.0/, 'Homepage links directly to the published release');
 const pom = await readFile(path.join(root, 'pom.xml'), 'utf8');
 const version = pom.match(/<artifactId>doc2faq<\/artifactId>\s*<version>([^<]+)<\/version>/)[1];
-assert.match(demo, /class="demo-nav-link" href="\.\.\/"/, 'Demo navigation links back to its homepage');
+const demoHeader = demo.match(/<header class="site-header">([\s\S]*?)<\/header>/)?.[1];
+assert.ok(demoHeader, 'Demo includes the site header');
+assert.match(demoHeader, /class="demo-nav-link" href="\.\.\/"><span>Doc2FAQ Homepage<\/span>/, 'Header navigation links to the homepage');
+assert.match(demoHeader, /<span>GITHUB<\/span>/, 'Header navigation includes the GitHub link');
+assert.match(demoHeader, /<span>Download Java app<\/span>/, 'Header navigation includes the Java download');
+assert.doesNotMatch(demo, /class="retro-nav"|PROJECT HOMEPAGE ↗|Explore source/, 'Demo omits the duplicate navigation links');
+assert.equal((demo.match(/class="demo-navigation"/g) || []).length, 1, 'Demo includes one project navigation');
 assert.ok(demo.includes(`releases/tag/v${version}"`), 'Demo download links to the matching release');
 assert.ok(demo.includes(`<span>Doc2FAQ · v${version}</span>`), 'Demo footer reflects the project version');
 assert.match(demo, /href="https:\/\/okantiktas\.com\/">Built by OKAN tiktas/, 'Footer credit links to the portfolio');
