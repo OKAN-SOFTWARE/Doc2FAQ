@@ -86,6 +86,7 @@
             <section id="source-viewer" class="source-viewer" aria-labelledby="source-viewer-title" hidden>
               <div class="source-viewer-heading"><h4 id="source-viewer-title">Original source</h4><button type="button" id="close-source-btn" class="button button-quiet">Close source view</button></div>
               <p id="source-viewer-note" class="field-help"></p>
+              <div id="source-pdf-pages" class="source-pdf-pages"></div>
               <div id="source-viewer-content" class="source-viewer-content" tabindex="0" aria-label="Original source with highlighted FAQ passages"></div>
             </section>
             <div class="input-meta"><span id="char-count">0 / 50,000 characters</span><span>UTF-8 text</span></div>
@@ -127,12 +128,18 @@
               <button type="button" id="clear-filters-btn" class="button button-quiet" disabled>Clear filters</button>
             </div>
             <p id="review-summary" class="field-help" role="status" aria-live="polite"></p>
-            <p class="field-help">Search and filters change this view. Exports always include all FAQs.</p>
+            <p class="field-help">Search and review filters change the workspace view. Export scope controls what you share.</p>
             <div class="review-toolbar">
               <button type="button" id="undo-btn" class="button button-quiet" disabled>Undo removal / merge</button>
               <button type="button" id="add-item-btn" class="button button-quiet">+ Add FAQ</button>
             </div>
             <div class="export-options">
+              <label for="export-scope">Export scope</label>
+              <select id="export-scope" class="export-select" disabled>
+                <option value="all" selected>All FAQs</option>
+                <option value="approved">Approved only</option>
+              </select>
+              <span id="export-count" role="status"></span>
               <label><input id="include-sources" type="checkbox"> Include source references in exports</label>
               <button type="button" id="preview-btn" class="button button-quiet" disabled>Preview export</button>
             </div>

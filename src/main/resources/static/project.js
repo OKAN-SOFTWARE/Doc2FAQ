@@ -49,6 +49,22 @@
     const downloadName = string(project.downloadName ?? defaultDownloadName(name), 180, "download filename");
     if (!Array.isArray(project.items) || project.items.length > 30) fail("A project can contain at most 30 FAQs.");
     const sourceLines = lines(text);
+    const pdfPages = project.source.pdfPages ?? [];
+    if (!Array.isArray(pdfPages) || pdfPages.length > 50 || (pdfPages.length && !/\.pdf$/i.test(name))) {
+      fail("Invalid PDF page references.");
+    }
+    let previousPage = 0;
+    let previousEnd = 0;
+    const validatedPages = pdfPages.map((entry) => {
+      const {page, startLine, endLine} = entry ?? {};
+      if (![page, startLine, endLine].every(Number.isInteger) || page <= previousPage || page > 50 ||
+          startLine <= previousEnd || endLine < startLine || endLine > sourceLines.length) {
+        fail("Invalid PDF page references.");
+      }
+      previousPage = page;
+      previousEnd = endLine;
+      return {page, startLine, endLine};
+    });
     const ids = new Set();
     let answerCharacters = 0;
     const items = project.items.map((raw) => {
@@ -84,7 +100,7 @@
     });
     if (answerCharacters > 300000) fail("FAQ text must not exceed 300,000 characters.");
     for (const item of items) item.keptWith = item.keptWith.filter((key) => ids.has(key) && key !== item.id);
-    return {type: "doc2faq-project", schemaVersion: 2, title, downloadName, mode: project.mode, source: {text, name}, items};
+    return {type: "doc2faq-project", schemaVersion: 2, title, downloadName, mode: project.mode, source: {text, name, ...(validatedPages.length ? {pdfPages: validatedPages} : {})}, items};
   }
   function serialize(project) {
     const text = JSON.stringify(validateProject(project), null, 2) + "\n";
@@ -97,17 +113,13 @@
     try { data = JSON.parse(text); } catch { fail("This file is not valid JSON."); }
     return validateProject(data);
   }
-  function words(question) {
-    return new Set(question.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}]+/gu) || []);
+  function questionKey(question) {
+    const words = question.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+    return words.filter((word) => !["a", "an", "the", "please"].includes(word)).join(" ");
   }
   function similar(a, b) {
-    const first = words(a), second = words(b);
-    if (!first.size || !second.size) return false;
-    for (const party of ["client", "provider"]) {
-      if (first.has(party) !== second.has(party)) return false;
-    }
-    const shared = [...first].filter((word) => second.has(word)).length;
-    return shared / (first.size + second.size - shared) >= 0.7;
+    const first = questionKey(a);
+    return first.length > 0 && first === questionKey(b);
   }
   function related(items, item) {
     return items.filter((other) => other !== item && !item.keptWith.includes(other.id) &&

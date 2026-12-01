@@ -54,6 +54,10 @@ test("similarity flags repeated questions but distinguishes client and provider 
   assert.equal(project.similar("What responsibilities does the client have?", "What responsibilities does the provider have?"), false);
   assert.equal(project.similar("What services are included?", "When does the agreement end?"), false);
   assert.equal(project.similar("", "?"), false);
+  assert.equal(project.similar("What is the eligibility rule?", "What is eligibility rule?"), true);
+  assert.equal(project.similar("Who can approve the reimbursement request?", "Who cannot approve the reimbursement request?"), false);
+  assert.equal(project.similar("Can managers approve contractors for the policy?", "Can contractors approve managers for the policy?"), false);
+  assert.equal(project.similar("What is the approval deadline for employees?", "What is the approval deadline for contractors?"), false);
   // Suggestions only: neither party's answer is automatically removed.
   const data = fixture(); data.items[1].question = data.items[0].question;
   assert.equal(project.related(data.items, data.items[0]).length, 1);

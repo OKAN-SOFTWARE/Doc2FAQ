@@ -8,11 +8,12 @@ const script = readFileSync(path.resolve(__dirname, "../../main/resources/static
 
 function harness(saved = new Map(), blocked = false, fetcher = null, confirmer = () => true) {
   const elements = new Map();
+  const revoked = [];
   function node(tag = "") {
     return {tag, value: "", checked: false, disabled: false, children: [], handlers: {}, textContent: "",
       addEventListener(name, fn) { this.handlers[name] = fn; },
       append(...values) { this.children.push(...values); }, replaceChildren(...values) { this.children = values; },
-      focus() {}, querySelector() { return null; }};
+      focus() {}, querySelector() { return null; }, showModal() {}, click() {}, remove() {}};
   }
   function element(id) {
     if (!elements.has(id)) elements.set(id, node(id));
@@ -20,17 +21,19 @@ function harness(saved = new Map(), blocked = false, fetcher = null, confirmer =
   }
   element("draft-mode").value = "extract";
   element("export-format").value = "markdown";
+  element("export-scope").value = "all";
   const storage = {
     getItem(key) { if (blocked) throw new Error("Storage blocked"); return saved.get(key) ?? null; },
     setItem(key, value) { if (blocked) throw new Error("Storage blocked"); saved.set(key, value); },
     removeItem(key) { if (blocked) throw new Error("Storage blocked"); saved.delete(key); }
   };
-  const context = {Doc2FaqProject: tools, document: {getElementById: element, createElement: node},
+  const context = {Doc2FaqProject: tools, document: {getElementById: element, createElement: node, body: node("body")},
+    URL: {createObjectURL: () => "blob:doc2faq-test", revokeObjectURL: (url) => revoked.push(url)},
     FormData: class { append() {} }, localStorage: storage, setTimeout(fn) { fn(); return 1; }, clearTimeout() {}, confirm: confirmer,
     fetch: fetcher || (async () => ({ok: true, json: async () => ({items: [{question: "Where is support?", answer: "Ask the team.",
       source: {section: "Support", startLine: 1, endLine: 2, excerpt: "Q: Where is support?\nA: Ask the team."}}]})}))};
   vm.runInNewContext(script, context);
-  return {element, saved};
+  return {element, saved, revoked};
 }
 
 async function makeDraft(app) {
@@ -339,4 +342,62 @@ test("editing FAQs preserves source viewer nodes and scroll; only explicit selec
   assert.equal(passageScrolls, 2);
   app.element("close-source-btn").handlers.click();
   assert.equal(content.children.length, 0);
+});
+
+test("approved-only export uses the same entries for preview and both binary formats", async () => {
+  const payloads = [];
+  const app = harness(new Map(), false, async (url, options) => {
+    if (url.includes("/export/")) {
+      payloads.push(JSON.parse(options.body));
+      return {ok: true, blob: async () => ({})};
+    }
+    return {ok: true, json: async () => ({items: [{question: "Approved question?", answer: "Complete answer."}]})};
+  });
+  await makeDraft(app);
+  const scope = app.element("export-scope");
+  scope.value = "approved"; scope.handlers.change();
+  assert.equal(app.element("preview-btn").disabled, true);
+  assert.match(app.element("export-count").textContent, /0 FAQs selected/);
+  const review = descendants(app.element("results")).find(node => node.className === "review-status-select");
+  review.value = "approved"; review.handlers.change();
+  app.element("add-item-btn").handlers.click();
+  app.element("review-filter").value = "needs-review"; app.element("review-filter").handlers.change();
+  assert.match(app.element("export-count").textContent, /1 FAQ selected/);
+  app.element("preview-btn").handlers.click();
+  assert.deepEqual(app.element("preview-content").children.map(node => node.textContent),
+    ["FAQ draft", "Approved question?", "Complete answer."]);
+  for (const format of ["pdf", "docx"]) {
+    app.element("export-format").value = format;
+    await app.element("download-btn").handlers.click();
+  }
+  assert.deepEqual(payloads.map(({items}) => items.map(({question}) => question)), [
+    ["Approved question?"], ["Approved question?"]
+  ]);
+  scope.value = "all"; scope.handlers.change();
+  assert.equal(app.element("download-btn").disabled, true);
+});
+
+test("browser PDF page links use original page numbers and release the file when source changes", async () => {
+  const pdfPages = [{page: 3, startLine: 1, endLine: 2}];
+  const text = "Q: What?\nA: This.";
+  const app = harness(new Map(), false, async url => ({ok: true, json: async () =>
+    url.includes("/documents/") ? {text, pdfPages} : {items: [{question: "What?", answer: "This.",
+      source: {section: "What?", startLine: 1, endLine: 2, excerpt: text}}]}}));
+  const input = app.element("file-input");
+  input.files = [{name: "guide.pdf", size: 100, slice() { return {}; }}];
+  await input.handlers.change({target: input});
+  await app.element("generate-btn").handlers.click();
+  const view = descendants(app.element("results")).find(node => node.textContent === "View source beside answer");
+  view.handlers.click();
+  const [link] = app.element("source-pdf-pages").children;
+  assert.equal(link.href, "blob:doc2faq-test#page=3");
+  app.element("autosave-toggle").checked = true;
+  app.element("autosave-toggle").handlers.change();
+  const restored = harness(app.saved);
+  descendants(restored.element("results")).find(node => node.textContent === "View source beside answer").handlers.click();
+  assert.match(restored.element("source-viewer-note").textContent, /PDF page 3/);
+  assert.equal(restored.element("source-pdf-pages").children.length, 0);
+  app.element("source-text").handlers.input();
+  assert.deepEqual(app.revoked, ["blob:doc2faq-test"]);
+  assert.equal(app.element("source-pdf-pages").children.length, 0);
 });

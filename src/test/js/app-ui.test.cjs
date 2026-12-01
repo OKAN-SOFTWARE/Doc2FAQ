@@ -19,7 +19,8 @@ test("PDF and Word are the first two export choices, with PDF selected by defaul
 });
 
 // This app has no frontend dependencies. Test the actual export functions with tiny DOM stubs.
-const stub = () => ({value: "extract", addEventListener() {}});
+const scope = {value: "all", addEventListener() {}};
+const stub = (id) => id === "export-scope" ? scope : {value: "extract", addEventListener() {}};
 const context = {Doc2FaqProject: require("../../main/resources/static/project.js"), document: {getElementById: stub}};
 const withoutBoot = source.replace(/updateModeText\(\);\s*updateCount\(\);\s*render\(\);\s*$/, "");
 vm.runInNewContext(withoutBoot +
@@ -59,4 +60,22 @@ test("Selected export format controls output and extension", () => {
   const item = app.exportData();
   assert.equal(item.ext, "md");
   assert.match(item.text, /## What\?/);
+});
+
+test("all text export formats omit unapproved entries in approved-only scope", () => {
+  app.setItems([
+    {question: "Ready?", answer: "Yes.", reviewStatus: "approved"},
+    {question: "Should this stay private?", answer: "", reviewStatus: "needs-review"}
+  ]);
+  scope.value = "approved";
+  try {
+    assert.equal(app.validDraft(), true);
+    for (const exportText of [app.markdown(), app.html(), app.json()]) {
+      assert.match(exportText, /Ready\?/);
+      assert.doesNotMatch(exportText, /stay private/);
+    }
+  } finally {
+    scope.value = "all";
+  }
+  assert.equal(app.validDraft(), false);
 });

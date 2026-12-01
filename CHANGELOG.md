@@ -2,6 +2,16 @@
 
 All notable Doc2FAQ changes are recorded here. Version numbers follow semantic versioning; entries describe shipped source functionality and do not imply an external AI service.
 
+## [Unreleased]
+
+### Added
+- Export preview, copy, and downloads can include only approved FAQs, with a count of the selected entries.
+- The browser demo shows original PDF page numbers on FAQ sources and links to those pages while the PDF is loaded.
+
+### Changed
+- Browser drafting suggests more specific questions for common handbook, product guide, and policy sections. Generated suggestions retain their original section titles and keep explicit Q&A separate.
+- Similar-question flags preserve differences in word order and qualifying terms such as roles and negation.
+
 ## [0.5.0] — 2026-11-08
 
 ### Added
